@@ -18,6 +18,8 @@ import org.locationtech.jts.operation.relateng.RelateNG;
 import org.locationtech.jts.operation.relateng.RelatePredicate;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -201,5 +203,49 @@ public class RegressionTest {
         ResultSet res = stat.executeQuery("select st_accum(the_geom) as the_geom from grid");
         res.next();
         TestUtilities.printValues(res);
+    }
+
+    /**
+     * Open a database written by another version of H2 / H2GIS, list its tables and
+     * read all their rows, to check that this version of H2 reads it (e.g. after an
+     * upgrade of H2). The database is opened read-only, so it is not changed.
+     * Set the path of the database file, with or without .mv.db
+     */
+    @Disabled
+    @Test
+    public void testReadDatabaseOfAnotherVersion() throws SQLException {
+        String path = System.getProperty("h2gis.regression.db", "/tmp/nouvelle.mv.db");
+        if (path.endsWith(".mv.db")) {
+            path = path.substring(0, path.length() - ".mv.db".length());
+        }
+        System.out.println("H2 " + org.h2.engine.Constants.FULL_VERSION + ", database " + path);
+        try (Connection db = DriverManager.getConnection(
+                "jdbc:h2:" + path + ";IFEXISTS=TRUE;ACCESS_MODE_DATA=r", "sa", "");
+             Statement stat = db.createStatement()) {
+            List<String> tables = new ArrayList<>();
+            try (ResultSet rs = stat.executeQuery("SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE "
+                    + "FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA <> 'INFORMATION_SCHEMA' "
+                    + "ORDER BY TABLE_SCHEMA, TABLE_NAME")) {
+                while (rs.next()) {
+                    tables.add("\"" + rs.getString(1) + "\".\"" + rs.getString(2) + "\"");
+                    System.out.println(rs.getString(1) + "." + rs.getString(2) + " (" + rs.getString(3) + ")");
+                }
+            }
+            assertFalse(tables.isEmpty(), "No table in " + path);
+            for (String table : tables) {
+                // read all the values: the pages that this version cannot read fail here
+                long rows = 0;
+                try (ResultSet rs = stat.executeQuery("SELECT * FROM " + table)) {
+                    int columns = rs.getMetaData().getColumnCount();
+                    while (rs.next()) {
+                        for (int i = 1; i <= columns; i++) {
+                            rs.getObject(i);
+                        }
+                        rows++;
+                    }
+                }
+                System.out.println(table + ": " + rows + " rows read");
+            }
+        }
     }
 }
