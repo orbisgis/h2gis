@@ -135,6 +135,38 @@ public class DBFImportExportTest {
     }
 
     /**
+     * A DBF file in cp1252 without code page in its header and without .cpg file
+     * is read in UTF-8: the error says to set the encoding.
+     */
+    @Test
+    public void readDBFWithoutEncodingTest() throws SQLException, IOException {
+        Statement st = connection.createStatement();
+        st.execute("DROP TABLE IF EXISTS CITIES, CITIES_UTF8, CITIES_CP1252");
+        st.execute("CREATE TABLE CITIES(NAME VARCHAR); INSERT INTO CITIES VALUES ('Évreux'), ('Besançon')");
+        File dbf = new File("target/cities_without_encoding.dbf");
+        st.execute("CALL DBFWRITE('" + dbf.getPath() + "', 'CITIES', 'cp1252', true)");
+        new File("target/cities_without_encoding.cpg").delete();
+        // no code page in the header (byte 29)
+        try (java.io.RandomAccessFile file = new java.io.RandomAccessFile(dbf, "rw")) {
+            file.seek(29);
+            file.write(0);
+        }
+        SQLException ex = assertThrows(SQLException.class, () ->
+                st.execute("CALL DBFREAD('" + dbf.getPath() + "', 'CITIES_UTF8')"));
+        assertTrue(ex.getMessage().contains("The value of the field NAME of the row 1 is not valid UTF-8"),
+                ex.getMessage());
+        st.execute("CALL DBFREAD('" + dbf.getPath() + "', 'CITIES_CP1252', 'cp1252')");
+        try (ResultSet rs = st.executeQuery("SELECT NAME FROM CITIES_CP1252 ORDER BY NAME")) {
+            assertTrue(rs.next());
+            assertEquals("Besançon", rs.getString(1));
+            assertTrue(rs.next());
+            assertEquals("Évreux", rs.getString(1));
+            assertFalse(rs.next());
+        }
+        st.execute("DROP TABLE IF EXISTS CITIES, CITIES_UTF8, CITIES_CP1252");
+    }
+
+    /**
      * Read a DBF where the encoding is missing in header.
      */
     @Test
