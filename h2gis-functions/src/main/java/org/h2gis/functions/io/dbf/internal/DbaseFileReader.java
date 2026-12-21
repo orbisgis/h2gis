@@ -31,6 +31,8 @@ import java.nio.CharBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
+import java.nio.charset.CodingErrorAction;
 import java.util.Calendar;
 
 /**
@@ -108,7 +110,9 @@ public class DbaseFileReader {
 
         charBuffer = CharBuffer.allocate(header.getRecordLength() - 1);
         Charset chars = Charset.forName(header.getFileEncoding());
-        decoder = chars.newDecoder();
+        // a character that has no mapping in the encoding is replaced, a byte
+        // sequence that is not valid in the encoding stops the read (getFieldValue)
+        decoder = chars.newDecoder().onUnmappableCharacter(CodingErrorAction.REPLACE);
     }
 
     /**
@@ -157,7 +161,16 @@ public class DbaseFileReader {
         ByteBuffer field = ByteBuffer.wrap(fieldBytes);
 
         charBuffer.clear();
-        decoder.decode(field, charBuffer, true);
+        decoder.reset();
+        CoderResult result = decoder.decode(field, charBuffer, true);
+        if (result.isError()) {
+            // e.g. a file in cp1252 read in UTF-8, the encoding when the DBF file
+            // gives none (no code page in its header, no .cpg file)
+            throw new IOException("The value of the field " + header.getFieldName(column)
+                    + " of the row " + (row + 1) + " is not valid " + header.getFileEncoding()
+                    + ": set the encoding of the file, e.g. CALL SHPREAD('file.shp', 'table', 'cp1252')"
+                    + " or CALL DBFREAD('file.dbf', 'table', 'cp1252'), or add a .cpg file");
+        }
         charBuffer.flip();
 
         return readObject(0, column);

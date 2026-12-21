@@ -45,7 +45,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
@@ -148,7 +147,7 @@ public class GraalCInterface {
      *
      * @param thread the current isolate thread
      * @return a UTF-8 JSON object to free with h2gis_free_string:
-     * {"cApi":4,"h2gis":"2.2.6","h2":"2.5.252","jts":"1.20.0"}
+     * {"cApi":4,"h2gis":"2.2.7","h2":"2.6.260","jts":"1.20.0"}
      */
     @CEntryPoint(name = "h2gis_get_versions")
     public static CCharPointer h2gisGetVersions(IsolateThread thread) {
@@ -213,9 +212,8 @@ public class GraalCInterface {
             return 0;
         }
         try {
-            String url = "jdbc:h2:" + toJavaString(filePathPointer);
             Properties properties = new Properties();
-            properties.setProperty("url", url);
+            properties.setProperty("url", "jdbc:h2:" + toJavaString(filePathPointer));
             properties.setProperty("user", toJavaString(usernamePointer));
             properties.setProperty("password", toJavaString(passwordPointer));
             Connection connection;
@@ -226,7 +224,6 @@ public class GraalCInterface {
                         H2GISDBFactory.createDataSource(properties, false)).getConnection();
                 try {
                     loadSpatialFunctionsIfMissing(connection);
-                    disableWriteDelay(connection, url);
                 } catch (SQLException e) {
                     connection.close();
                     throw e;
@@ -243,28 +240,6 @@ public class GraalCInterface {
                 lastError.set(lastError.get() + hint);
             }
             return 0;
-        }
-    }
-
-    /**
-     * H2 writes later (500 ms), in a background thread: in the native library, a process
-     * stopped (killed, crashed) just after the commit of a large change, e.g. a
-     * CREATE SPATIAL INDEX, can leave a corrupted database ("Chunk 0 not found"),
-     * which does not happen on a JVM. Not changed when the URL sets WRITE_DELAY,
-     * and ignored when it is not allowed (user without the admin rights,
-     * read-only database).
-     *
-     * @param connection the connection
-     * @param url        its JDBC URL
-     */
-    static void disableWriteDelay(Connection connection, String url) {
-        if (url.toUpperCase(Locale.ROOT).contains(";WRITE_DELAY=")) {
-            return;
-        }
-        try (Statement st = connection.createStatement()) {
-            st.execute("SET WRITE_DELAY 0");
-        } catch (SQLException e) {
-            LOGGER.log(Level.FINE, "WRITE_DELAY not changed", e);
         }
     }
 
