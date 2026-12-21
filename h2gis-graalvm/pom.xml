@@ -164,6 +164,9 @@
                         <buildArg>--shared</buildArg>
                         <buildArg>-H:+AllowFoldMethods</buildArg>
                         <buildArg>--enable-url-protocols=http,https,tcp</buildArg>
+                        <!-- All the charsets of the JDK: the default encoding of the DBF files (cp1252)
+                        and the others are not in a native image by default (only UTF-8, ISO-8859-1...) -->
+                        <buildArg>-H:+AddAllCharsets</buildArg>
                         <!-- Enable runtime reporting for missing elements -->
                         <buildArg>--report-unsupported-elements-at-runtime</buildArg>
                         <!-- Initialize certain packages/classes at runtime -->
