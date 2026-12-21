@@ -2846,4 +2846,13 @@ public class SpatialFunctionTest {
         assertFalse(rs.getBoolean(4));
         rs.close();
     }
+
+    @Test
+    public void test_SRID_Empty_Geometry() throws Exception {
+        ResultSet rs = st.executeQuery("SELECT ST_SRID(ST_SETSRID('MULTIPOINT EMPTY',2154)), ST_SRID(ST_SETSRID('POINT EMPTY',4326))");
+        rs.next();
+        assertEquals(2154,rs.getInt(1));
+        assertEquals(4326,rs.getInt(2));
+        rs.close();
+    }
 }

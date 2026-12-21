@@ -53,9 +53,6 @@ public class ST_SetSRID  extends DeterministicScalarFunction {
         if (geometry == null) {
             return null;
         }
-        if(geometry.isEmpty()){
-            return geometry;
-        }
         if (srid == null) {
             throw new IllegalArgumentException("The SRID code cannot be null.");
         }
