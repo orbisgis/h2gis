@@ -148,7 +148,7 @@ public class GraalCInterface {
      *
      * @param thread the current isolate thread
      * @return a UTF-8 JSON object to free with h2gis_free_string:
-     * {"cApi":4,"h2gis":"2.2.6","h2":"2.5.252","jts":"1.20.0"}
+     * {"cApi":4,"h2gis":"2.2.7","h2":"2.6.260","jts":"1.20.0"}
      */
     @CEntryPoint(name = "h2gis_get_versions")
     public static CCharPointer h2gisGetVersions(IsolateThread thread) {

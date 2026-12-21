@@ -46,14 +46,14 @@ final class NativeInfo {
     }
 
     /**
-     * @return the version of H2, e.g. "2.5.252"
+     * @return the version of H2, e.g. "2.6.260"
      */
     static String h2Version() {
         return org.h2.engine.Constants.VERSION;
     }
 
     /**
-     * @return the version of H2GIS, e.g. "2.2.6", "unknown" if not found
+     * @return the version of H2GIS, e.g. "2.2.7", "unknown" if not found
      */
     static String h2gisVersion() {
         String version = H2GISversion.geth2gisVersion();
@@ -69,7 +69,7 @@ final class NativeInfo {
 
     /**
      * Versions returned by h2gis_get_versions:
-     * {"cApi":4,"h2gis":"2.2.6","h2":"2.5.252","jts":"1.20.0"}.
+     * {"cApi":4,"h2gis":"2.2.7","h2":"2.6.260","jts":"1.20.0"}.
      *
      * @param cApiVersion the version of the C interface
      * @return a JSON object
