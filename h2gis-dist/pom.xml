@@ -118,6 +118,7 @@
                     </execution>
                 </executions>
                 <configuration>
+                    <attach>false</attach>
                     <finalName>h2gis-standalone</finalName>
                     <descriptors>
                         <descriptor>src/main/assembly/bin.xml</descriptor><!-- Binary Zip-->
